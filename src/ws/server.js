@@ -17,32 +17,42 @@ function broadcast(wss, payload) {
 
 export function attachWebSocketServer(server) {
   const wss = new WebSocketServer({
-    server,
+    noServer: true,
     path: "/ws",
     maxPayload: 1024 * 1024,
   });
 
-  wss.on("connection", async (socket, req) => {
+  server.on("upgrade", async (req, rawSocket, head) => {
+    // This WebSocket server only owns /ws. Leave other upgrade requests to
+    // any other listeners installed on the HTTP server.
+    if (new URL(req.url, "http://localhost").pathname !== "/ws") return;
+
     if (wsArcjet) {
       try {
         const decision = await wsArcjet.protect(req);
         if (decision.isDenied()) {
-          const code = decision.reason.isRateLimit() ? 1013 : 1008;
-
-          const reason = decision.reason.isRateLimit()
-            ? "Rate limit exceeded"
-            : "Access denied";
-
-          socket.close(code, reason);
+          const rateLimited = decision.reason.isRateLimit();
+          const status = rateLimited ? "429 Too Many Requests" : "403 Forbidden";
+          const message = rateLimited ? "Rate limit exceeded" : "Access denied";
+          rawSocket.write(
+            `HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Type: text/plain\r\nContent-Length: ${Buffer.byteLength(message)}\r\n\r\n${message}`,
+          );
+          rawSocket.destroy();
           return;
         }
       } catch (error) {
-        console.error("WS connection error", error);
-        socket.close(1011, "Internal server error");
+        console.error("WS upgrade error", error);
+        rawSocket.destroy();
         return;
       }
     }
 
+    wss.handleUpgrade(req, rawSocket, head, (socket) => {
+      wss.emit("connection", socket, req);
+    });
+  });
+
+  wss.on("connection", (socket) => {
     socket.isAlive = true;
 
     socket.on("pong", () => {
