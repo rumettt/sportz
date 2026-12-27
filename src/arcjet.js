@@ -45,7 +45,7 @@ export function securityMiddleware() {
       if (decision.isDenied()) {
         if (decision.reason.isRateLimit()) {
           return res.status(429).json({
-            errer: "Too many requests.",
+            error: "Too many requests.",
           });
         }
 

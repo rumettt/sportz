@@ -31,7 +31,8 @@ matchRouter.get("/", async (req, res) => {
       .orderBy(desc(matches.createdAt))
       .limit(limit);
     res.json({ data });
-  } catch {
+  } catch (error) {
+    console.error("Failed to list matches", error);
     res.status(500).json({ error: "Failed to list matches." });
   }
 });
