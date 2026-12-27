@@ -20,7 +20,7 @@ const allowedOrigins = (
   (process.env.FRONTEND_ORIGINS || "http://localhost:3000,http://localhost:5173")
     .split(",")
     .map((origin) => origin.trim())
-    .filter(Boolean),
+    .filter(Boolean)
 );
 app.use(createCorsMiddleware(allowedOrigins));
 
