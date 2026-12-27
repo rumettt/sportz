@@ -86,8 +86,8 @@ commentaryRouter.post("/", async (req, res) => {
       })
       .returning();
 
-    if (res.app.locals.broadcastCommentary) {
-      res.app.locals.broadcastCommentary(entry.matchId, entry);
+    if (res.app.locals.broadcastCommentaryCreated) {
+      res.app.locals.broadcastCommentaryCreated(entry.matchId, entry);
     }
 
     return res.status(201).json({ data: entry });
