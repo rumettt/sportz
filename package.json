@@ -9,8 +9,10 @@
     "start": "node src/index.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:check-connection": "node src/db/check-connection.js",
     "db:studio": "drizzle-kit studio",
-    "db:crud": "node src/db/crud.js"
+    "db:crud": "node src/db/crud.js",
+    "seed": "node src/seed/seed.js"
   },
   "private": true,
   "keywords": [],

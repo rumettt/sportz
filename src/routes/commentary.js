@@ -8,7 +8,7 @@ import {
 } from "../validation/commentary.js";
 import { matchIdParamSchema } from "../validation/matches.js";
 
-export const commentaryRouter = Router();
+export const commentaryRouter = Router({ mergeParams: true });
 
 const MAX_LIMIT = 100;
 

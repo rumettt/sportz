@@ -25,7 +25,7 @@ app.get("/", (_req, res) => {
   res.json({ message: "Hello from the Sportz server!" });
 });
 
-app.use(securityMiddleware());
+// app.use(securityMiddleware());
 
 app.use("/matches", matchRouter);
 app.use("/matches/:id/commentary", commentaryRouter);
