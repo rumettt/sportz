@@ -41,8 +41,8 @@ function broadcastToAll(wss, payload) {
 }
 
 function broadcastToMatch(matchId, payload) {
-  const subsribers = matchSubscribers.get(matchId);
-  if (!subscribers || subscribers.size == 0) return;
+  const subscribers = matchSubscribers.get(matchId);
+  if (!subscribers || subscribers.size === 0) return;
 
   const message = JSON.stringify(payload);
 
@@ -52,7 +52,6 @@ function broadcastToMatch(matchId, payload) {
     }
   }
 }
-
 function handleMessage(socket, data) {
   let message;
 
@@ -146,8 +145,6 @@ export function attachWebSocketServer(server) {
       cleanupSubscriptions(socket);
     });
 
-    sendJson(socket, { type: "welcome" });
-
     socket.on("error", console.error);
   });
 
@@ -166,12 +163,12 @@ export function attachWebSocketServer(server) {
     broadcastToAll(wss, { type: "match_created", data: match });
   }
 
-  function broadcastCommentaryCreated(commentary) {
-    broadcastToMatch(commentary.matchId, {
+  function broadcastCommentaryCreated(matchId, commentary) {
+    broadcastToMatch(matchId, {
       type: "commentary_created",
       data: commentary,
     });
   }
 
-  return { broadcastMatchCreated, broadcastCommentaryCreated };
+  return { wss, broadcastMatchCreated, broadcastCommentaryCreated };
 }
