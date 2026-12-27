@@ -57,6 +57,37 @@ async function fetchMatches(limit = 100) {
   return Array.isArray(payload.data) ? payload.data : [];
 }
 
+async function fetchCommentary(matchId) {
+  const entries = [];
+  const limit = 100;
+  for (let offset = 0; ; offset += limit) {
+    const response = await fetch(
+      `${API_URL}/matches/${matchId}/commentary?limit=${limit}&offset=${offset}`,
+    );
+    if (!response.ok) {
+      const details = await response.text();
+      throw new Error(
+        `Failed to fetch commentary for match ${matchId} (${response.status} ${response.statusText})${details ? `: ${details}` : "."}`,
+      );
+    }
+    const payload = await response.json();
+    if (!Array.isArray(payload.data)) {
+      throw new Error(`Invalid commentary response for match ${matchId}.`);
+    }
+    entries.push(...payload.data);
+    if (payload.data.length < limit) return entries;
+  }
+}
+
+function commentaryIdentity(entry) {
+  return JSON.stringify([
+    entry.period ?? "",
+    entry.minute ?? entry.minutes ?? null,
+    entry.sequence ?? null,
+    entry.eventType ?? "",
+  ]);
+}
+
 function parseDate(value) {
   if (!value) {
     return null;
@@ -601,6 +632,9 @@ async function seed() {
 
   const expandedFeed = expandFeedForMatches(feed, seedMatches);
   const randomizedFeed = buildRandomizedFeed(expandedFeed, matchMap);
+  const existingByMatch = new Map();
+  let insertedCount = 0;
+  let skippedCount = 0;
   // NOTE: Remaining entry counts were used to end matches; disabled for now.
   // const remainingByMatchId = new Map();
   // for (const entry of randomizedFeed) {
@@ -625,7 +659,24 @@ async function seed() {
     }
     const match = target.match;
 
+    if (!existingByMatch.has(match.id)) {
+      const existing = await fetchCommentary(match.id);
+      existingByMatch.set(match.id, new Set(existing.map(commentaryIdentity)));
+    }
+    const identities = existingByMatch.get(match.id);
+    const identity = commentaryIdentity(entry);
+    if (identities.has(identity)) {
+      skippedCount += 1;
+      console.log(`Existing commentary skipped for match ${match.id}.`);
+      if (DELAY_MS > 0) {
+        await new Promise((resolve) => setTimeout(resolve, DELAY_MS));
+      }
+      continue;
+    }
+
     const row = await insertCommentary(match.id, entry);
+    identities.add(identity);
+    insertedCount += 1;
     console.log(`📣 [Match ${match.id}] ${row.message}`);
 
     // NOTE: Score updates are intentionally disabled in this codebase.
@@ -658,6 +709,7 @@ async function seed() {
       await new Promise((resolve) => setTimeout(resolve, DELAY_MS));
     }
   }
+  console.log(`Commentary complete: ${insertedCount} inserted, ${skippedCount} skipped.`);
 }
 
 seed().catch((err) => {

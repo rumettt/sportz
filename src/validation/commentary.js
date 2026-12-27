@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const listCommentaryQuerySchema = z.object({
   limit: z.coerce.number().positive().max(100).optional(),
+  offset: z.coerce.number().int().nonnegative().optional(),
 });
 
 export const createCommentarySchema = z.object({
