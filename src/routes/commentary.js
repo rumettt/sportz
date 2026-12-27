@@ -8,7 +8,7 @@ import {
 } from "../validation/commentary.js";
 import { matchIdParamSchema } from "../validation/matches.js";
 
-export const commentaryRouter = Router();
+export const commentaryRouter = Router({ mergeParams: true });
 
 const MAX_LIMIT = 100;
 
@@ -32,14 +32,16 @@ commentaryRouter.get("/", async (req, res) => {
   }
 
   const limit = Math.min(parsedQuery.data.limit ?? 100, MAX_LIMIT);
+  const offset = parsedQuery.data.offset ?? 0;
 
   try {
     const data = await db
       .select()
       .from(commentary)
       .where(eq(commentary.matchId, parsedParams.data.id))
-      .orderBy(desc(commentary.createdAt))
-      .limit(limit);
+      .orderBy(desc(commentary.createdAt), desc(commentary.id))
+      .limit(limit)
+      .offset(offset);
 
     return res.status(200).json({ data });
   } catch (error) {
@@ -84,8 +86,8 @@ commentaryRouter.post("/", async (req, res) => {
       })
       .returning();
 
-    if (res.app.locals.broadcastCommentary) {
-      res.app.locals.broadcastCommentary(entry.matchId, entry);
+    if (res.app.locals.broadcastCommentaryCreated) {
+      res.app.locals.broadcastCommentaryCreated(entry.matchId, entry);
     }
 
     return res.status(201).json({ data: entry });

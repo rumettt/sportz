@@ -8,12 +8,21 @@ import { attachWebSocketServer } from "./ws/server.js";
 import { securityMiddleware } from "./arcjet.js";
 import { commentaryRouter } from "./routes/commentary.js";
 import { pool } from "./db/db.js";
+import { createCorsMiddleware } from "./cors.js";
 
 const PORT = Number(process.env.PORT || 8000);
 const HOST = process.env.HOST || "0.0.0.0";
 
 const app = express();
 const server = http.createServer(app);
+
+const allowedOrigins = (
+  (process.env.FRONTEND_ORIGINS || "http://localhost:3000,http://localhost:5173")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+);
+app.use(createCorsMiddleware(allowedOrigins));
 
 app.use(express.json());
 
@@ -25,7 +34,7 @@ app.get("/", (_req, res) => {
   res.json({ message: "Hello from the Sportz server!" });
 });
 
-app.use(securityMiddleware());
+// app.use(securityMiddleware());
 
 app.use("/matches", matchRouter);
 app.use("/matches/:id/commentary", commentaryRouter);

@@ -62,28 +62,29 @@ function handleMessage(socket, data) {
     return;
   }
 
-  if (message?.type === "subscribe" && Number.isInteger(message.matchId)) {
-    subscribe(message.matchId, socket);
-    socket.subscriptions.add(message.matchId);
+  const matchId = Number(message?.matchId);
+  if (message?.type === "subscribe" && Number.isSafeInteger(matchId) && matchId > 0) {
+    subscribe(matchId, socket);
+    socket.subscriptions.add(matchId);
 
     sendJson(socket, {
       type: "subscribed",
-      matchId: message.matchId,
+      matchId,
     });
   }
 
-  if (message?.type === "unsubscribe" && Number.isInteger(message.matchId)) {
-    unsubscribe(message.matchId, socket);
-    socket.subscriptions.delete(message.matchId);
+  if (message?.type === "unsubscribe" && Number.isSafeInteger(matchId) && matchId > 0) {
+    unsubscribe(matchId, socket);
+    socket.subscriptions.delete(matchId);
 
     sendJson(socket, {
       type: "unsubscribed",
-      matchId: message.matchId,
+      matchId,
     });
   }
 }
 
-export function attachWebSocketServer(server) {
+export function attachWebSocketServer(server, { protect = true } = {}) {
   const wss = new WebSocketServer({
     noServer: true,
     path: "/ws",
@@ -95,7 +96,7 @@ export function attachWebSocketServer(server) {
     // any other listeners installed on the HTTP server.
     if (new URL(req.url, "http://localhost").pathname !== "/ws") return;
 
-    if (wsArcjet) {
+    if (protect && wsArcjet) {
       try {
         const decision = await wsArcjet.protect(req);
         if (decision.isDenied()) {
